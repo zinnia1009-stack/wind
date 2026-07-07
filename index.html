@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CS/NPS 주차별 대시보드 | LG전자 CC&S</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root { --lg-red: #C10933; }
+  body { background-color: #F3F4F6; font-family: 'Pretendard', 'Malgun Gothic', system-ui, -apple-system, sans-serif; }
+  .lg-red { color: var(--lg-red); }
+  .lg-red-bg { background-color: var(--lg-red); }
+  .kpi-value { font-variant-numeric: tabular-nums; }
+  .card { transition: transform .15s ease; }
+  .card:hover { transform: translateY(-2px); }
+</style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <header class="mb-8 flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <div class="flex items-center gap-3">
+          <span class="inline-block w-2 h-8 lg-red-bg rounded-sm"></span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">CS · NPS 주차별 인사이트 대시보드</h1>
+        </div>
+        <p class="text-sm text-gray-500 mt-2 ml-5">LG전자 CC&amp;S 본부 · 고객가치혁신 관점 서비스 품질 모니터링</p>
+      </div>
+      <div class="text-xs bg-white shadow-sm rounded-lg px-3 py-2 text-gray-600 border border-gray-100">
+        데이터 기준: 18~25주차 · N = 1,000건
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="card bg-white shadow-sm rounded-xl p-5 border-l-4 border-gray-300">
+        <p class="text-sm text-gray-500 font-medium">총 접수건수</p>
+        <p class="kpi-value mt-2 text-3xl font-bold text-gray-900">1,000<span class="text-base font-medium text-gray-500 ml-1">건</span></p>
+        <p class="text-xs text-gray-400 mt-2">전체 데이터 행</p>
+      </div>
+      <div class="card bg-white shadow-sm rounded-xl p-5 border-l-4 border-emerald-500">
+        <p class="text-sm text-gray-500 font-medium">완료건수</p>
+        <p class="kpi-value mt-2 text-3xl font-bold text-gray-900">972<span class="text-base font-medium text-gray-500 ml-1">건</span></p>
+        <p class="text-xs text-gray-400 mt-2">완료율 97.2%</p>
+      </div>
+      <div class="card bg-white shadow-sm rounded-xl p-5 border-l-4 border-sky-500">
+        <p class="text-sm text-gray-500 font-medium">평균 처리일수</p>
+        <p class="kpi-value mt-2 text-3xl font-bold text-gray-900">3.21<span class="text-base font-medium text-gray-500 ml-1">일</span></p>
+        <p class="text-xs text-gray-400 mt-2">완료 건 기준</p>
+      </div>
+      <div class="card bg-white shadow-sm rounded-xl p-5 border-l-4" style="border-color: var(--lg-red);">
+        <p class="text-sm text-gray-500 font-medium">평균 NPS 만족도</p>
+        <p class="kpi-value mt-2 text-3xl font-bold text-gray-900">8.18<span class="text-base font-medium text-gray-500 ml-1">/ 10</span></p>
+        <p class="text-xs text-gray-400 mt-2">전 카테고리 평균</p>
+      </div>
+    </section>
+
+    <section class="bg-white shadow-sm rounded-xl p-6 mb-8">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">제품 카테고리별 평균 NPS 점수</h2>
+          <p class="text-sm text-gray-500">가장 낮은 카테고리는 <span class="lg-red font-semibold">LG 레드</span>로 강조</p>
+        </div>
+        <span class="text-xs bg-red-50 text-red-700 px-2 py-1 rounded-full font-medium">⚠ 최저: 휘센 에어컨 (6.16)</span>
+      </div>
+      <div class="relative h-72 sm:h-80">
+        <canvas id="npsBarChart"></canvas>
+      </div>
+    </section>
+
+    <section class="bg-white shadow-sm rounded-xl p-6">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">주차별 접수건수 추이 (19주차 ~ 25주차)</h2>
+          <p class="text-sm text-gray-500">주간 서비스 접수량 트렌드</p>
+        </div>
+        <span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded-full font-medium">피크: 24주차 (158건)</span>
+      </div>
+      <div class="relative h-72 sm:h-80">
+        <canvas id="weeklyLineChart"></canvas>
+      </div>
+      <p class="text-xs text-gray-400 mt-3">※ 25주차는 부분 집계로 건수가 낮게 나타남</p>
+    </section>
+
+    <footer class="mt-8 text-center text-xs text-gray-400">
+      © CC&amp;S 전략팀 · Interactive Dashboard (Tailwind + Chart.js)
+    </footer>
+  </div>
+
+<script>
+  // ===== Chart.js 동적 로드 (CDN 태그 깨짐 방지) =====
+  (function loadChartJs() {
+    var s = document.createElement('script');
+    var url = 'https://' + 'cdn.jsdelivr.net' + '/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+    s.src = url;
+    s.onload = drawCharts;
+    s.onerror = function() {
+      // 폴백 CDN
+      var s2 = document.createElement('script');
+      s2.src = 'https://' + 'unpkg.com' + '/chart.js@4.4.1/dist/chart.umd.js';
+      s2.onload = drawCharts;
+      s2.onerror = function(){ alert('Chart.js 로드 실패: 인터넷 연결을 확인하세요.'); };
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s);
+  })();
+
+  function drawCharts() {
+    var LG_RED = '#C10933';
+    var GRAY = '#9CA3AF';
+    var DARK = '#111827';
+
+    // ===== Bar Chart =====
+    var npsData = [
+      { name: '휘센 에어컨', value: 6.16 },
+      { name: '프라엘 뷰티', value: 8.23 },
+      { name: '그램 노트북', value: 8.47 },
+      { name: '디오스 냉장고', value: 8.56 },
+      { name: '오브제 청소기', value: 8.60 },
+      { name: '트롬 세탁기', value: 8.63 },
+      { name: '올레드 TV',   value: 8.72 }
+    ];
+    var minVal = Math.min.apply(null, npsData.map(function(d){ return d.value; }));
+    var barColors = npsData.map(function(d){ return d.value === minVal ? LG_RED : '#4B5563'; });
+
+    new Chart(document.getElementById('npsBarChart'), {
+      type: 'bar',
+      data: {
+        labels: npsData.map(function(d){ return d.name; }),
+        datasets: [{
+          label: '평균 NPS 점수',
+          data: npsData.map(function(d){ return d.value; }),
+          backgroundColor: barColors,
+          borderColor: barColors,
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 60
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#111827',
+            titleColor: '#fff',
+            bodyColor: '#F3F4F6',
+            padding: 12,
+            borderColor: LG_RED,
+            borderWidth: 1,
+            callbacks: {
+              label: function(ctx){ return ' 평균 NPS: ' + ctx.parsed.y.toFixed(2) + ' / 10'; },
+              afterLabel: function(ctx){ return ctx.parsed.y === minVal ? ' ⚠ 최저 만족도 카테고리' : ''; }
+            }
+          }
+        },
+        scales: {
+          y: { beginAtZero: true, max: 10, ticks: { color: GRAY, stepSize: 2 }, grid: { color: '#E5E7EB' } },
+          x: { ticks: { color: DARK, font: { weight: '500' } }, grid: { display: false } }
+        }
+      }
+    });
+
+    // ===== Line Chart =====
+    var weekLabels = ['19주차','20주차','21주차','22주차','23주차','24주차','25주차'];
+    var weekCounts = [149, 156, 150, 154, 141, 158, 26];
+
+    new Chart(document.getElementById('weeklyLineChart'), {
+      type: 'line',
+      data: {
+        labels: weekLabels,
+        datasets: [{
+          label: '주차별 접수건수',
+          data: weekCounts,
+          borderColor: LG_RED,
+          backgroundColor: 'rgba(193, 9, 51, 0.08)',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: LG_RED,
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#111827',
+            titleColor: '#fff',
+            bodyColor: '#F3F4F6',
+            padding: 12,
+            borderColor: LG_RED,
+            borderWidth: 1,
+            callbacks: {
+              label: function(ctx){ return ' 접수건수: ' + ctx.parsed.y.toLocaleString() + '건'; }
+            }
+          }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { color: GRAY, callback: function(v){ return v + '건'; } }, grid: { color: '#E5E7EB' } },
+          x: { ticks: { color: DARK, font: { weight: '500' } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+</script>
+</body>
+</html>
